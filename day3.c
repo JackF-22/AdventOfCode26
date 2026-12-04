@@ -77,6 +77,55 @@ int check_square(int r, int c, int *arr, int *c_checkpoint) {
 }
 
 
+int bounds_check(int r, int c) {
+    return (r >= 0 && r < max_rows && c >= 0 && c < max_cols) ? 1 : 0;
+}
+
+
+int check_diagonal(int r, int c, int *arr, int *r_checkpoint, int *c_checkpoint) {
+    int corner = 0;
+
+    // Iterate down and to the right
+    while (*r_checkpoint < max_rows) {
+        while (*c_checkpoint < max_cols) {
+            if (*(arr + (*r_checkpoint * max_cols + *c_checkpoint)) == 1) {
+                corner = *c_checkpoint;
+                break;
+            }
+            (*c_checkpoint)++;
+        }
+        if (corner != 0) break;
+        (*r_checkpoint)++;
+        *c_checkpoint = c+1;
+    }
+
+    if (corner == 0) {
+        *c_checkpoint = max_cols;
+        return 0;
+    }
+
+    //  Use first find to calculate delta_r and delta_c
+    int delta_r = *r_checkpoint - r;
+    int delta_c = *c_checkpoint - c;
+
+    // Check for bottom right and bottom left with these numbers
+    int btright_r = *r_checkpoint + delta_c;
+    int btright_c = *c_checkpoint - delta_r;
+    if (!bounds_check(btright_r, btright_c) || *(arr + (btright_r * max_cols + btright_c)) == 0) {
+        return 0;
+    }
+
+    int btleft_r = btright_r - delta_r;
+    int btleft_c = btright_c - delta_c;
+    if (!bounds_check(btleft_r, btleft_c) ||
+        *(arr + (btleft_r * max_cols + btleft_c)) == 0) {
+        return 0;
+    }
+
+    return 1;
+}
+
+
 int num_squares(int *arr) {
     int squares = 0;
     int total = max_rows * max_cols;
@@ -85,15 +134,32 @@ int num_squares(int *arr) {
         int row = i / max_cols;
         int col = i % max_cols;
         int checkpoint = col+1;
+
+        // For part 2: diagonals
+        int r_checkpoint = row+1;
+        int c_checkpoint = col+1;
         
         if (*(arr + (row * max_cols + col)) == 0) {
             continue;
         }
 
+        // Part 1: Normal squares
         for (int j = 0; j < max_cols; j++) {
             while (checkpoint < max_cols) {
                 squares += check_square(row, col, arr, &checkpoint);
                 checkpoint++;
+            }
+        }
+
+        // Part 2: Diagonal squares
+        for (int k = 0; k < max_rows; k++) {
+            while (r_checkpoint < max_rows) {
+                while (c_checkpoint < max_cols) {
+                    squares += check_diagonal(row, col, arr, &r_checkpoint, &c_checkpoint);
+                    c_checkpoint++;
+                }
+                c_checkpoint = col+1;
+                r_checkpoint++;
             }
         }
     }
@@ -103,6 +169,7 @@ int num_squares(int *arr) {
 
 int main(void) {
     FILE *fptr = fopen("day3.txt", "r");
+    // FILE *fptr = fopen("test.txt", "r");
     if (fptr == NULL) {
         return -1;
     }
