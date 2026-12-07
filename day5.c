@@ -6,6 +6,7 @@
 #define BUFF_SIZE 256
 #define MAX_ARR_SIZE 15
 #define MAX_NUMS 10000
+#define MAX_DIGITS 4
 
 typedef struct {
     void (*fn)(char *, long a, long b);
@@ -186,79 +187,50 @@ void check_visited(int *visited, int *len, char *tmp, int *check_list) {
 }
 
 
-int num_different(func **func_list, int cmds) {
-    char *buffer = malloc(BUFF_SIZE);
-    char *first_tmp = malloc(BUFF_SIZE);
-    char *second_tmp = malloc(BUFF_SIZE);
-    char *third_tmp = malloc(BUFF_SIZE);
+int num_different(func **func_list, int cmds, int max_presses) {
+    int *visited = malloc(MAX_NUMS * sizeof(int));
+    char *seen = calloc(MAX_NUMS, 1);
+    char cur[BUFF_SIZE];
+    char tmp[BUFF_SIZE];
 
-    strcpy(buffer, "0");
-    int *visited = malloc(BUFF_SIZE * sizeof(int));
     int visited_idx = 0;
-
     visited[visited_idx++] = 0;
+    seen[0] = 1;
 
-    // for (int i = 0; i < cmds; i++) {
-    //     strcpy(first_tmp, buffer);
-    //     func *first_f = func_list[i];
-    //     first_f->fn(first_tmp, first_f->a, first_f->b);
-    //     // printf("Checking first level: %d\n", i);
-    //     check_visited(visited, &visited_idx, first_tmp);
-    //
-    //     for (int j = 0; j < cmds; j++) {
-    //         strcpy(second_tmp, first_tmp);
-    //         func *second_f = func_list[j];
-    //         second_f->fn(second_tmp, second_f->a, second_f->b);
-    //         // printf("Checking second level: %d %d\n", i, j);
-    //         check_visited(visited, &visited_idx, second_tmp);
-    //
-    //         for (int k = 0; k < cmds; k++) {
-    //             strcpy(third_tmp, second_tmp);
-    //             func *third_f = func_list[k];
-    //             third_f->fn(third_tmp, third_f->a, third_f->b);
-    //             // printf("Checking third level: %d %d %d\n", i, j, k);
-    //             check_visited(visited, &visited_idx, third_tmp);
-    //         }
-    //     }
-    // }
+    int start = 0;
+    int end = visited_idx;
+    int presses = 0;
 
-    int *check_list = malloc(MAX_NUMS * sizeof(int));
-    memset(check_list, 0, MAX_NUMS * sizeof(int));
+    while (start < end && (max_presses < 0 || presses < max_presses)) {
+        for (int j = start; j < end; j++) {
+            // Update where we're starting from based on how much the visited_idx changed
+            start = visited_idx - end;
 
-    int rounds = 0;
+            // Copy value into the current buffer
+            snprintf(cur, sizeof(cur), "%d", visited[j]);
 
-    for (int j = 0; j < visited_idx; j++) {
-        if (rounds >= 3) {
-            break;
+            for (int k = 0; k < cmds; k++) {
+                strcpy(tmp, cur);
+                func *f = func_list[k];
+                f->fn(tmp, f->a, f->b);
+                
+                int num = atoi(tmp);
+
+                printf("Num: %d\n", num);
+                if (num / 10000 >= 1) {
+                    continue;
+                }
+
+                if (num != 0 && seen[num] == 0) {
+                    visited[visited_idx++] = num;
+                    seen[num] = 1;
+                    start++;
+                }
+            } 
+
+            end = visited_idx;
+            presses++;
         }
-        
-        // For each number in the visited list, call a command on it
-        char *test = malloc(BUFF_SIZE);
-        snprintf(test, sizeof(test), "%d", visited[j]);
-        printf("tmp = %s\n", test);
-
-        for (int k = 0; k < cmds; k++) {
-            // Call each command
-            char *tmp = malloc(BUFF_SIZE);
-            strcpy(tmp, test);
-
-            func *f = func_list[k];
-            f->fn(tmp, f->a, f->b);
-            
-            int num = atoi(tmp);
-
-            printf("Num: %d\n", num);
-            if (num / 10000 >= 1) {
-                continue;
-            }
-
-            if (num != 0 && check_list[num] == 0) {
-                visited[visited_idx++] = num;
-                check_list[num] = 1;
-            }
-        }  
-
-        rounds++;
     }
 
     int sum = 0;
@@ -272,22 +244,16 @@ int num_different(func **func_list, int cmds) {
 
 
 int main(void) {
-    // FILE *fptr = fopen("day5.txt", "r");
-    FILE *fptr = fopen("test.txt", "r");
+    FILE *fptr = fopen("day5.txt", "r");
+    // FILE *fptr = fopen("test.txt", "r");
     if (fptr == NULL) {
         return -1;
     }
-
-    // char *test = malloc(BUFF_SIZE);
-    // strcpy(test, "99");
-    // octal(test, 0, 0);
-    // printf("Test: %s\n", test);
-    // return 0;
     
     int cmds = num_cmds(fptr);
     func **list = parse(fptr, cmds);
     
-    int n = num_different(list, cmds);
+    int n = num_different(list, cmds, 10);
     printf("Distinct Sum: %d\n", n);
 
     return 0;
