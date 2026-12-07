@@ -216,7 +216,6 @@ int num_different(func **func_list, int cmds, int max_presses) {
                 
                 int num = atoi(tmp);
 
-                printf("Num: %d\n", num);
                 if (num / 10000 >= 1) {
                     continue;
                 }
@@ -235,7 +234,6 @@ int num_different(func **func_list, int cmds, int max_presses) {
 
     int sum = 0;
     for (int i = 0; i < visited_idx; i++) {
-        printf("Digit: %d\n", visited[i]);
         sum += *(visited + i);
     }
 
